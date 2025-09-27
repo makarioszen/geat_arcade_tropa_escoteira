@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arcade da Progressão Escoteira</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Press Start 2P', cursive;
+            background-color: #1a1a2e;
+            color: #ffffff;
+            text-shadow: 2px 2px #000;
+        }
+        .container-box {
+            background-color: rgba(23, 23, 39, 0.8);
+            border: 4px solid #f7b733;
+            box-shadow: 0 0 20px #f7b733, inset 0 0 10px rgba(0,0,0,0.5);
+            padding: 2rem;
+            border-radius: 1rem;
+        }
+        .drop-zone {
+            border: 2px dashed #4a4a6a;
+            border-radius: 0.5rem;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.3s, border-color 0.3s;
+            background-color: #161625;
+        }
+        .drop-zone.over {
+            background-color: #3a3a5a;
+            border-color: #f7b733;
+        }
+        .draggable-piece {
+            cursor: grab;
+            padding: 0.5rem 1rem;
+            background-color: #fc4a1a;
+            color: white;
+            border: 2px solid #000;
+            border-radius: 0.5rem;
+            text-align: center;
+            box-shadow: 4px 4px 0px #000;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-size: 0.7rem;
+        }
+         .draggable-piece:active {
+            transform: translate(4px, 4px);
+            box-shadow: 0px 0px 0px #000;
+        }
+        .draggable-piece.dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+        .placed {
+            cursor: default;
+            background-color: #4a4a6a;
+        }
+        .arrow {
+            font-size: 1.5rem;
+            color: #f7b733;
+            text-shadow: none;
+        }
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.8);
+        }
+        .timer-tense {
+            color: #ff3333;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse { 50% { opacity: 0.6; } }
+        .arcade-button {
+            background-color: #4CAF50;
+            border: 2px solid #000;
+            box-shadow: 4px 4px 0px #000;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .arcade-button:active {
+            transform: translate(4px, 4px);
+            box-shadow: 0px 0px 0px #000;
+        }
+        .arcade-input {
+            background: #161625;
+            border: 2px solid #4a4a6a;
+            color: white;
+            padding: 0.5rem;
+            border-radius: 0;
+            text-shadow: none;
+        }
+        #highscore-list li {
+            padding-bottom: 0.5rem;
+            border-bottom: 1px dashed #4a4a6a;
+        }
+        #highscore-container {
+            max-height: 280px;
+            overflow-y: auto;
+            padding-right: 1rem;
+        }
+        #highscore-container::-webkit-scrollbar {
+            width: 10px;
+        }
+        #highscore-container::-webkit-scrollbar-track {
+            background: #161625;
+            border-radius: 5px;
+        }
+        #highscore-container::-webkit-scrollbar-thumb {
+            background-color: #f7b733;
+            border-radius: 5px;
+            border: 2px solid #161625;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4">
+
+    <div id="welcome-screen" class="container-box w-full max-w-3xl text-center">
+        <h1 class="text-3xl text-yellow-400">ARCADE DA PROGRESSÃO</h1>
+        <div id="highscore-container" class="mt-6 text-left">
+            <h2 class="text-2xl text-center mb-4 text-cyan-400">HIGH SCORES</h2>
+            <ol id="highscore-list" class="space-y-4 text-sm"></ol>
+        </div>
+        <button id="start-button" class="mt-8 arcade-button text-white font-bold py-3 px-6 text-lg">START GAME</button>
+    </div>
+
+    <div id="game-container" class="container-box w-full max-w-4xl hidden">
+        <div class="flex justify-between items-center mb-4 text-lg">
+            <div id="timer">TIME: 60</div>
+            <div id="coin-counter">COINS: <span id="coin-count">0</span></div>
+        </div>
+        <div id="game-board" class="grid grid-cols-1 md:grid-cols-5 gap-2 items-center text-xs">
+             <div class="drop-zone" data-item="promessa"></div>
+            <div class="arrow">→</div>
+            <div class="space-y-1">
+                <div class="drop-zone" data-item="pistas"></div>
+                <div class="arrow">↓</div>
+                <div class="drop-zone" data-item="trilha"></div>
+                <div class="arrow">↓</div>
+                <div class="drop-zone" data-item="rumo"></div>
+                <div class="arrow">↓</div>
+                <div class="drop-zone" data-item="travessia"></div>
+            </div>
+            <div class="arrow">→</div>
+            <div class="space-y-1">
+                <div class="drop-zone" data-item="cordao_va"></div>
+                <div class="drop-zone" data-item="cordao_vb"></div>
+                <div class="drop-zone" data-item="interesse"></div>
+                <div class="drop-zone" data-item="modalidade"></div>
+                <div class="arrow">↓</div>
+                <div class="drop-zone border-yellow-400" data-item="lis"></div>
+            </div>
+        </div>
+        <div id="pieces-container" class="mt-6 flex flex-wrap gap-2 justify-center items-center p-2 bg-black/20 rounded"></div>
+    </div>
+    
+    <div id="save-score-screen" class="modal-overlay fixed inset-0 items-center justify-center hidden">
+        <div class="container-box text-center w-full max-w-md">
+            <h2 class="text-2xl text-red-500 mb-2">FIM DE JOGO</h2>
+            <p class="mb-4">Seu score: <span id="final-score" class="text-yellow-400">0</span></p>
+            <form id="score-form" class="space-y-3 text-left">
+                <input id="jovem-nome" class="arcade-input w-full" type="text" placeholder="SEU NOME" required maxlength="15">
+                <input id="patrulha-nome" class="arcade-input w-full" type="text" placeholder="PATRULHA" required maxlength="15">
+                <input id="tropa-nome" class="arcade-input w-full" type="text" placeholder="TROPA" required maxlength="15">
+                <input id="ge-nome" class="arcade-input w-full" type="text" placeholder="GRUPO ESCOTEIRO" required maxlength="15">
+                <button type="submit" class="arcade-button w-full mt-4 py-2 text-white">SALVAR</button>
+            </form>
+            <button id="skip-save-button" type="button" class="arcade-button w-full mt-2 py-2 text-white" style="background-color: #d9534f;">VOLTAR AO MENU</button>
+        </div>
+    </div>
+
+
+    <script>
+        const piecesData = [
+            { id: 'promessa', text: 'Promessa' }, { id: 'pistas', text: 'Pistas' },
+            { id: 'trilha', text: 'Trilha' }, { id: 'rumo', text: 'Rumo' },
+            { id: 'travessia', text: 'Travessia' }, { id: 'cordao_vb', text: 'Cordão V&B' },
+            { id: 'cordao_va', text: 'Cordão V&A' }, { id: 'interesse', text: 'Insig. Interesse' }, 
+            { id: 'modalidade', text: 'Insig. Modalidade' }, { id: 'lis', text: 'Lis de Ouro' }
+        ];
+
+        const mainPathSequence = ['promessa', 'pistas', 'trilha', 'rumo', 'travessia'];
+        const sidePathItems = ['cordao_vb', 'cordao_va', 'interesse', 'modalidade'];
+
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const gameContainer = document.getElementById('game-container');
+        const startButton = document.getElementById('start-button');
+        const saveScoreScreen = document.getElementById('save-score-screen');
+        const scoreForm = document.getElementById('score-form');
+        const finalScoreElement = document.getElementById('final-score');
+        const highscoreList = document.getElementById('highscore-list');
+        const skipSaveButton = document.getElementById('skip-save-button');
+        
+        const piecesContainer = document.getElementById('pieces-container');
+        const dropZones = document.querySelectorAll('.drop-zone');
+        const coinCountElement = document.getElementById('coin-count');
+        const timerElement = document.getElementById('timer');
+        
+        let correctPlacements = 0;
+        let draggedItem = null;
+        let timerId = null;
+        let shufflePiecesIntervalId = null;
+        let timeLeft = 60;
+        let finalScore = 0;
+        const totalPieces = piecesData.length;
+        const coinThreshold = 3;
+
+        function initializeGame() {
+            correctPlacements = 0;
+            coinCountElement.textContent = '0';
+            piecesContainer.innerHTML = '';
+            dropZones.forEach(zone => { zone.innerHTML = ''; });
+
+            const remainingPieces = [...piecesData];
+            const savedProgress = JSON.parse(localStorage.getItem('scoutArcadeProgress')) || {};
+
+            // Load saved progress
+            Object.keys(savedProgress).forEach(zoneId => {
+                const pieceId = savedProgress[zoneId];
+                const pieceData = remainingPieces.find(p => p.id === pieceId);
+                if (pieceData) {
+                    const dropZone = document.querySelector(`.drop-zone[data-item="${zoneId}"]`);
+                    const pieceElement = createPieceElement(pieceData);
+                    pieceElement.classList.add('placed');
+                    pieceElement.draggable = false;
+                    dropZone.appendChild(pieceElement);
+                    correctPlacements++;
+                    
+                    const pieceIndex = remainingPieces.findIndex(p => p.id === pieceId);
+                    remainingPieces.splice(pieceIndex, 1);
+                }
+            });
+            
+            updateCoinCount();
+
+            remainingPieces.sort(() => Math.random() - 0.5).forEach(piece => {
+                piecesContainer.appendChild(createPieceElement(piece));
+            });
+
+            addDragListeners();
+        }
+
+        function createPieceElement(pieceData) {
+            const pieceElement = document.createElement('div');
+            pieceElement.className = 'draggable-piece';
+            pieceElement.draggable = true;
+            pieceElement.dataset.item = pieceData.id;
+            pieceElement.textContent = pieceData.text;
+            return pieceElement;
+        }
+        
+        function startGame() {
+            welcomeScreen.classList.add('hidden');
+            gameContainer.classList.remove('hidden');
+            initializeGame();
+            startTimer();
+            startShuffling();
+        }
+
+        function endGame() {
+            clearInterval(timerId);
+            clearInterval(shufflePiecesIntervalId);
+            localStorage.removeItem('scoutArcadeProgress');
+            gameContainer.classList.add('hidden');
+            const coins = parseInt(coinCountElement.textContent) || 0;
+            finalScore = (coins * 150) + timeLeft;
+            finalScoreElement.textContent = finalScore;
+            saveScoreScreen.style.display = 'flex';
+        }
+        
+        function startTimer() {
+            timeLeft = 60;
+            timerElement.classList.remove('timer-tense');
+            updateTimerDisplay();
+            clearInterval(timerId);
+            timerId = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 10) timerElement.classList.add('timer-tense');
+                if (timeLeft <= 0) endGame();
+            }, 1000);
+        }
+
+        function startShuffling() {
+            clearInterval(shufflePiecesIntervalId);
+            shufflePiecesIntervalId = setInterval(() => {
+                const pieces = Array.from(piecesContainer.children);
+                pieces.sort(() => Math.random() - 0.5);
+                pieces.forEach(piece => piecesContainer.appendChild(piece));
+            }, 3000);
+        }
+
+        function updateTimerDisplay() {
+            timerElement.textContent = `TIME: ${String(timeLeft).padStart(2, '0')}`;
+        }
+
+        function addDragListeners() {
+            document.querySelectorAll('.draggable-piece:not(.placed)').forEach(p => {
+                p.addEventListener('dragstart', e => {
+                    draggedItem = e.target;
+                    setTimeout(() => e.target.classList.add('dragging'), 0);
+                });
+                p.addEventListener('dragend', e => e.target.classList.remove('dragging'));
+            });
+
+            dropZones.forEach(z => {
+                z.addEventListener('dragover', e => e.preventDefault());
+                z.addEventListener('dragenter', e => e.target.closest('.drop-zone')?.classList.add('over'));
+                z.addEventListener('dragleave', e => e.target.closest('.drop-zone')?.classList.remove('over'));
+                z.addEventListener('drop', handleDrop);
+            });
+        }
+        
+        function isZoneFilled(zoneId) {
+            return document.querySelector(`.drop-zone[data-item="${zoneId}"]`).children.length > 0;
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const dropZone = e.target.closest('.drop-zone');
+            if (!dropZone || dropZone.children.length > 0) return;
+
+            const droppedItemId = draggedItem.dataset.item;
+            const zoneId = dropZone.dataset.item;
+
+            if (droppedItemId !== zoneId) return;
+
+            // Enforce order
+            const isMainPath = mainPathSequence.includes(zoneId);
+            const isSidePath = sidePathItems.includes(zoneId);
+            
+            if (isMainPath) {
+                const currentIndex = mainPathSequence.indexOf(zoneId);
+                if (currentIndex > 0) {
+                    const prevItem = mainPathSequence[currentIndex - 1];
+                    if (!isZoneFilled(prevItem)) return;
+                }
+            } else if (isSidePath) {
+                if (!isZoneFilled('travessia')) return;
+                
+                // Specific prerequisite for Cordão V&B
+                if (zoneId === 'cordao_vb' && !isZoneFilled('cordao_va')) {
+                    return;
+                }
+            } else if (zoneId === 'lis') { // Final item
+                const allPrerequisitesPlaced = mainPathSequence.every(isZoneFilled) && sidePathItems.every(isZoneFilled);
+                if (!allPrerequisitesPlaced) return;
+            }
+
+            // If all checks pass
+            dropZone.classList.remove('over');
+            draggedItem.classList.add('placed');
+            draggedItem.draggable = false;
+            dropZone.appendChild(draggedItem);
+            correctPlacements++;
+            
+            updateCoinCount();
+            saveGameProgress();
+
+            if (correctPlacements === totalPieces) endGame();
+        }
+        
+        function updateCoinCount() {
+            const newCoinCount = Math.floor(correctPlacements / coinThreshold);
+            coinCountElement.textContent = newCoinCount;
+        }
+
+        function saveGameProgress() {
+            const progress = {};
+            dropZones.forEach(zone => {
+                if(zone.children.length > 0) {
+                    progress[zone.dataset.item] = zone.children[0].dataset.item;
+                }
+            });
+            localStorage.setItem('scoutArcadeProgress', JSON.stringify(progress));
+        }
+
+        function loadHighScores() {
+            const scores = JSON.parse(localStorage.getItem('scoutArcadeScores')) || [];
+            if (scores.length === 0) {
+                highscoreList.innerHTML = '<li>NENHUM SCORE AINDA. SEJA O PRIMEIRO!</li>';
+                return;
+            }
+            highscoreList.innerHTML = scores.map((s, index) => `
+                <li>
+                    <div>
+                        <span class="text-yellow-400">${index + 1}. ${s.score} PTS</span> -
+                        <span class="text-green-400">${s.name} (${s.patrol})</span>
+                    </div>
+                    <div class="text-xs text-cyan-400 mt-1">
+                        ${s.troop} | ${s.group} | TEMPO: ${s.time}s | MOEDAS: ${s.coins}
+                    </div>
+                </li>
+            `).join('');
+        }
+        
+        function returnToMenu() {
+            scoreForm.reset();
+            saveScoreScreen.style.display = 'none';
+            welcomeScreen.classList.remove('hidden');
+            loadHighScores();
+        }
+
+        function saveHighScore(e) {
+            e.preventDefault();
+            const coins = parseInt(coinCountElement.textContent) || 0;
+            const timeTaken = 60 - timeLeft;
+
+            const score = {
+                score: finalScore,
+                name: document.getElementById('jovem-nome').value.toUpperCase(),
+                patrol: document.getElementById('patrulha-nome').value.toUpperCase(),
+                troop: document.getElementById('tropa-nome').value.toUpperCase(),
+                group: document.getElementById('ge-nome').value.toUpperCase(),
+                time: timeTaken,
+                coins: coins
+            };
+            
+            const scores = JSON.parse(localStorage.getItem('scoutArcadeScores')) || [];
+            scores.push(score);
+            scores.sort((a, b) => b.score - a.score);
+            scores.splice(10);
+            localStorage.setItem('scoutArcadeScores', JSON.stringify(scores));
+            
+            returnToMenu();
+        }
+        
+        startButton.addEventListener('click', startGame);
+        scoreForm.addEventListener('submit', saveHighScore);
+        skipSaveButton.addEventListener('click', returnToMenu);
+        
+        loadHighScores();
+    </script>
+</body>
+</html>
+
