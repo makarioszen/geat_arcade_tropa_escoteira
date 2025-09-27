@@ -1,0 +1,1 @@
+# geat_arcade_tropa_escoteira
